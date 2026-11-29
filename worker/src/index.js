@@ -150,8 +150,8 @@ export default {
       const data = await route.run(base, url.searchParams);
       const res = json(data, 200, { 'Cache-Control': `public, max-age=${TTL[route.kind]}`, 'X-Fetched': String(Date.now()) });
       ctx.waitUntil(cache.put(cacheKey, res.clone()));
-      // A second copy that lives a week, only used when Tempus does not answer (below).
-      ctx.waitUntil(cache.put(staleKey(cacheKey), json(data, 200, { 'Cache-Control': 'public, max-age=604800', 'X-Fetched': String(Date.now()) })));
+      // A second copy that lives 30 days, only used when Tempus does not answer (below).
+      ctx.waitUntil(cache.put(staleKey(cacheKey), json(data, 200, { 'Cache-Control': 'public, max-age=2592000', 'X-Fetched': String(Date.now()) })));
       return withHeaders(res, { ...cors, 'X-Cache': 'MISS' });
     } catch (err) {
       const old = err.status >= 500 || !err.status ? await cache.match(staleKey(cacheKey)) : null;
@@ -226,7 +226,7 @@ async function cachedParaRecords(base) {
   const hit = cache && (await cache.match(key));
   if (hit) return hit.json();
   const data = await paraRecords(base);
-  if (cache) await cache.put(key, new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=604800' } }));
+  if (cache) await cache.put(key, new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=2592000' } }));
   return data;
 }
 
